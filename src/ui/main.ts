@@ -177,7 +177,7 @@ function startBooth(): void {
         const letters = booth.initials.map((c, i) => `<button type="button" data-act="letter${i}" class="${i === booth.cursor ? 'on' : ''}">${c}</button>`).join('');
         return `<div class="results"><div class="total"><b>${s.score}</b><span>${booth.crew ? 'with a shouting queue' : 'alone'}${booth.ranked ? `, place ${booth.rank}` : ''}</span></div>
           <h2>${s.read} of ${s.raids} raids read</h2><ul class="raids">${raids}</ul>
-          <div class="facts"><span><b>${s.spare.toFixed(1)} s</b> to spare on average</span><span><b>${Math.round((s.hauled / s.crates) * 100)}%</b> of crates</span><span><b>${s.falseAlarms}</b> false alarms</span></div>
+          <div class="facts"><span><b>${s.spare.toFixed(1)} s</b> to spare on average</span><span><b>${Math.round((s.hauled / s.crates) * 100)}%</b> of crates</span><span><b>${s.falseAlarms}</b> false alarm${s.falseAlarms === 1 ? '' : 's'}</span></div>
           <p>${s.advice}</p>
           ${booth.ranked ? `<div class="initials">${letters}<button type="button" class="save" data-act="enter">Save</button><span class="small">Type three letters, then Enter</span></div>` : '<button type="button" class="cta" data-act="enter">Press SPACE to go on</button>'}</div>`;
       }
