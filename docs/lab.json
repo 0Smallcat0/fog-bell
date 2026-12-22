@@ -1,0 +1,77 @@
+{
+  "runsPerHabit": 1000,
+  "habits": {
+    "neverLooks": {
+      "score": 830,
+      "p10": 760,
+      "p90": 897,
+      "raidsRead": 0,
+      "cratesHauled": 99.1,
+      "falseAlarms": 0
+    },
+    "every8s": {
+      "score": 1232,
+      "p10": 656,
+      "p90": 1794,
+      "raidsRead": 24.7,
+      "cratesHauled": 92.4,
+      "falseAlarms": 0.66
+    },
+    "every4s": {
+      "score": 1765,
+      "p10": 1081,
+      "p90": 2457,
+      "raidsRead": 53.4,
+      "cratesHauled": 86.6,
+      "falseAlarms": 1.14
+    },
+    "every2s": {
+      "score": 2294,
+      "p10": 1772,
+      "p90": 2769,
+      "raidsRead": 89.1,
+      "cratesHauled": 75.4,
+      "falseAlarms": 2.05
+    },
+    "onlyChart": {
+      "score": 1846,
+      "p10": 1703,
+      "p90": 1985,
+      "raidsRead": 100,
+      "cratesHauled": 31.9,
+      "falseAlarms": 0
+    },
+    "every2sNervous": {
+      "score": 2186,
+      "p10": 1613,
+      "p90": 2727,
+      "raidsRead": 90.3,
+      "cratesHauled": 67.4,
+      "falseAlarms": 6.44
+    },
+    "masher": {
+      "score": 57,
+      "p10": 0,
+      "p90": 130,
+      "raidsRead": 0,
+      "cratesHauled": 40.1,
+      "falseAlarms": 0
+    },
+    "bellSpammer": {
+      "score": 332,
+      "p10": 0,
+      "p90": 919,
+      "raidsRead": 62.6,
+      "cratesHauled": 59.9,
+      "falseAlarms": 17.17
+    },
+    "every4sWithCrew": {
+      "score": 3026,
+      "p10": 2542,
+      "p90": 3469,
+      "raidsRead": 92.7,
+      "cratesHauled": 86.6,
+      "falseAlarms": 1.13
+    }
+  }
+}

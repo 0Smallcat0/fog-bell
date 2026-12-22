@@ -1,0 +1,22 @@
+{
+  "name": "fog-bell",
+  "version": "1.0.0",
+  "description": "A 75-second booth game about the minimap: work the pier, watch the fog, ring the bell before the raid lands.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "npm run build && node tools/serve.ts",
+    "build": "node tools/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/*.test.ts\"",
+    "lab": "node tools/lab.ts",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}
