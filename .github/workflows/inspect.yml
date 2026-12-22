@@ -1,0 +1,27 @@
+name: IntelliJ IDEA inspections
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Get IntelliJ IDEA
+        run: |
+          url=$(curl -fsS 'https://data.services.jetbrains.com/products/releases?code=IIU&latest=true&type=release' | jq -r '.IIU[0].downloads.linux.link')
+          mkdir "$RUNNER_TEMP/idea"
+          curl -fsSL -o "$RUNNER_TEMP/idea.tgz" "$url"
+          echo "$(curl -fsSL "$url.sha256" | cut -c1-64)  $RUNNER_TEMP/idea.tgz" | sha256sum -c
+          tar xzf "$RUNNER_TEMP/idea.tgz" -C "$RUNNER_TEMP/idea" --strip-components=1
+      - run: npm run inspect
+        env:
+          IDEA_HOME: ${{ runner.temp }}/idea

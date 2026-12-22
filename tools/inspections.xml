@@ -1,0 +1,8 @@
+<!-- IntelliJ IDEA's default inspections, minus the ones that cannot be right about this project. -->
+<profile version="1.0">
+  <option name="myName" value="Fog Bell" />
+  <!-- The classes are set by src/ui/main.ts while the game runs. -->
+  <inspection_tool class="CssUnusedSymbol" enabled="false" level="WARNING" enabled_by_default="false" />
+  <!-- Reports the documented inputs of the official actions as unknown when the IDE runs without a window. -->
+  <inspection_tool class="UndefinedParamsPresent" enabled="false" level="WARNING" enabled_by_default="false" />
+</profile>

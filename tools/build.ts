@@ -1,4 +1,4 @@
-/** One file, no network: dist/index.html also runs from a USB stick at a booth with no wifi. */
+/** One file, no network: dist/index.html also runs from a USB stick at a booth with no Wi-Fi. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 

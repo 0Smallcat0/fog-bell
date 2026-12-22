@@ -6,7 +6,7 @@ import type { Plan, Threat } from '../core/plan.ts';
 export const INK = '#1d2a36';
 export const PAPER = '#e9dfc4';
 export const SIGNAL = '#f26b21';
-/** Told apart by sail first and colour second, so the chart works without colour vision. */
+/** Told apart by sail first and color second, so the chart works without color vision. */
 const SAILS = ['#1c5d99', '#7b2d5b', '#1b7050', '#6b4d12', '#2d2d35'] as const;
 
 export interface ChartOptions {

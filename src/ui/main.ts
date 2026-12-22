@@ -161,9 +161,9 @@ function startBooth(): void {
         const raids = booth.run.plan.threats.filter((x) => x.kind === 'raid').map((x) => {
           const o = booth.run.outcomes.get(x);
           const mark = x.side === 'north' ? '↑' : '↓';
-          return o?.result === 'read' ? `<li><i style="height:${Math.round(((x.end - o.at) / (x.end - x.depart)) * 66)}%"></i><b>${mark} ${(x.end - o.at).toFixed(1)}</b></li>` : `<li class="caught"><b>${mark} missed</b></li>`;
+          return o?.result === 'read' ? `<li><i data-fill="${Math.round(((x.end - o.at) / (x.end - x.depart)) * 66)}"></i><b>${mark} ${(x.end - o.at).toFixed(1)}</b></li>` : `<li class="caught"><b>${mark} missed</b></li>`;
         }).join('');
-        const letters = booth.initials.map((c, i) => `<button type="button" data-act="letter${i}"${i === booth.cursor ? ' class="on"' : ''}>${c}</button>`).join('');
+        const letters = booth.initials.map((c, i) => `<button type="button" data-act="letter${i}" class="${i === booth.cursor ? 'on' : ''}">${c}</button>`).join('');
         return `<div class="results"><div class="total"><b>${s.score}</b><span>${booth.crew ? 'with a shouting queue' : 'alone'}${booth.rank ? `, place ${booth.rank}` : ''}</span></div>
           <h2>${s.read} of ${s.raids} raids read</h2><ul class="raids">${raids}</ul>
           <div class="facts"><span><b>${s.spare.toFixed(1)} s</b> to spare on average</span><span><b>${Math.round((s.hauled / s.crates) * 100)}%</b> of crates</span><span><b>${s.falseAlarms}</b> false alarms</span></div>
@@ -192,7 +192,11 @@ function startBooth(): void {
     const { run, screen, replay } = booth;
     const t = now();
     const html = panelHtml();
-    if (html !== shownPanel) { panel.innerHTML = html; shownPanel = html; }
+    if (html !== shownPanel) {
+      panel.innerHTML = html;
+      shownPanel = html;
+      for (const bar of panel.querySelectorAll<HTMLElement>('[data-fill]')) bar.style.height = `${bar.dataset['fill']}%`;
+    }
     if (screen === 'countdown' && booth.countdown !== lastCount) tick(false);
     if (screen === 'play' && lastCount === 1) tick(true);
     lastCount = screen === 'countdown' ? booth.countdown : 0;

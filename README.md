@@ -69,13 +69,14 @@ Looking more often pays, up to a point: whoever stares at the chart loses the ca
 ## How it is built
 
 - **A run is a function of its seed.** `src/core` holds the rules, with no browser code. The crowd window receives only the seed and the clock and works out the same chart by itself.
-- **Fairness is tested.** Over 1,000 seeds the tests check that every raid shows its bow in the light for more than a second, that a feint cannot be told from a raid until the fog, that every run has the same number of raids, and that no bow points into a channel unless the boat sails there.
+- **Fairness is tested over 1,000 seeds.** Every raid shows its bow in the light for more than a second. A feint cannot be told from a raid until the fog. Every run has the same number of raids. No bow points into a channel unless the boat sails there.
 - **A key counts when it was pressed,** not at the next frame.
 - **No runtime dependencies.** The picture is drawn on a canvas and the sound is made with Web Audio. There are no image, font or audio files.
 
 ```sh
 npm run check    # types, tests, build
 npm run lab      # the simulated players, about 15 seconds
+npm run inspect  # IntelliJ IDEA's inspections, needs IDEA_HOME (Linux)
 ```
 
 | | |
@@ -85,6 +86,8 @@ npm run lab      # the simulated players, about 15 seconds
 | `src/core/booth.ts` | demo, practice, run, results, leaderboard, reset |
 | `src/core/bots.ts` | the simulated players |
 | `src/ui/` | drawing, sound, input, crowd window |
+
+The IntelliJ IDEA inspections also run on every push, without opening the IDE ([tools/inspect.ts](tools/inspect.ts)).
 
 How it was designed: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). How AI was used: [AI_SHOWCASE.md](AI_SHOWCASE.md).
 

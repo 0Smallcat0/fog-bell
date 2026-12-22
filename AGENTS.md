@@ -5,4 +5,5 @@
 - Node runs the TypeScript directly: erasable syntax only, imports end in `.ts`.
 - No runtime dependencies and no asset files. The build stays one HTML file that works offline from `file://`.
 - A raid must always be readable. Do not weaken a test in `tests/plan.test.ts` to make a change fit.
+- `npm run inspect` must report nothing. If a finding is a false alarm, switch that inspection off in `tools/inspections.xml` and say why there.
 - Names, art and sounds are original. Nothing from Riot Games, Cloud9 or JetBrains goes into the game.
