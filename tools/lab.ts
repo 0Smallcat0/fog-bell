@@ -1,6 +1,7 @@
 /** Plays simulated people with different eyes and writes docs/lab.json: does the score reward looking? */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { HABITS, playBot } from '../src/core/bots.ts';
+import { labTable } from './labtable.ts';
 
 const runs = Number(process.argv[2] ?? 1000);
 const pct = (sorted: number[], q: number): number => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]!;
@@ -18,5 +19,11 @@ const habits = Object.fromEntries(Object.entries(HABITS).map(([name, habit]) => 
 }));
 console.table(habits);
 if (!process.argv.includes('--dry')) {
-  writeFileSync(new URL('../docs/lab.json', import.meta.url), JSON.stringify({ runsPerHabit: runs, habits }, null, 2) + '\n');
+  const json = JSON.stringify({ runsPerHabit: runs, habits }, null, 2) + '\n';
+  writeFileSync(new URL('../docs/lab.json', import.meta.url), json);
+  const readme = new URL('../README.md', import.meta.url);
+  const text = readFileSync(readme, 'utf8');
+  const head = '| ---: | ---: | ---: |\n';
+  const from = text.indexOf(head, text.indexOf('<!-- lab:start -->')) + head.length;
+  writeFileSync(readme, text.slice(0, from) + labTable(json) + '\n' + text.slice(text.indexOf('<!-- lab:end -->')));
 }
