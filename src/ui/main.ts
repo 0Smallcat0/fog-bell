@@ -1,6 +1,6 @@
-import { parseBoard } from '../core/board.ts';
+import { listOf, parseBoard } from '../core/board.ts';
 import type { Entry } from '../core/board.ts';
-import { Booth } from '../core/booth.ts';
+import { Booth, parseSeed } from '../core/booth.ts';
 import type { Key } from '../core/booth.ts';
 import type { Point } from '../core/chart.ts';
 import { RAID, REPLAY_SECONDS, RUN_SECONDS } from '../core/config.ts';
@@ -47,6 +47,7 @@ function startBooth(): void {
   const load = (): Entry[] => { try { return parseBoard(localStorage.getItem(STORE)); } catch { return []; } };
   const booth = new Booth({
     seed: () => crypto.getRandomValues(new Uint32Array(1))[0]! >>> 1,
+    water: parseSeed(location.hash),
     now: () => Date.now(),
     board: load(),
     // A full or blocked storage must not stop the queue; the list then lives until the page closes.
@@ -146,15 +147,17 @@ function startBooth(): void {
 
   const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const list = (crew: boolean): string => {
-    const rows = booth.board.filter((e) => e.crew === crew);
+    const rows = listOf(booth.board, crew, booth.water);
     return rows.length === 0 ? '<li class="none">No run yet</li>'
       : rows.map((e, i) => `<li${e === booth.saved ? ' class="me"' : ''}><span>${i + 1}</span><span>${esc(e.name)}</span><span>${e.score}</span></li>`).join('');
   };
   const boards = (): string => `<div class="boards"><div><h3>Alone</h3><ol>${list(false)}</ol></div><div><h3>With a shouting queue</h3><ol>${list(true)}</ol></div></div>`;
 
+  const water = booth.water === undefined ? '' : `<p class="water">Same water for everyone: ${booth.water}</p>`;
+
   function panelHtml(): string {
     switch (booth.screen) {
-      case 'attract': return `<h1>Fog Bell</h1><p>Haul the cargo. Watch the chart. Ring the right bell before the raiders come out of the fog.</p><button type="button" class="cta" data-act="haul">Press SPACE to play</button> <span class="small">&nbsp; 75 seconds, no sign-up</span>`;
+      case 'attract': return `<h1>Fog Bell</h1><p>Haul the cargo. Watch the chart. Ring the right bell before the raiders come out of the fog.</p>${water}<button type="button" class="cta" data-act="haul">Press SPACE to play</button> <span class="small">&nbsp; 75 seconds, no sign-up</span>`;
       case 'countdown': return `<div class="count">${booth.countdown}</div>`;
       case 'results': {
         const s = booth.summary!;
@@ -170,7 +173,7 @@ function startBooth(): void {
           <p>${s.advice}</p>
           ${booth.ranked ? `<div class="initials">${letters}<button type="button" class="save" data-act="enter">Save</button><span class="small">Type three letters, then Enter</span></div>` : '<button type="button" class="cta" data-act="enter">Press SPACE to go on</button>'}</div>`;
       }
-      case 'board': return `<div class="results"><h2>Best keepers of this booth</h2>${boards()}<button type="button" class="cta" data-act="haul">Next player: SPACE</button> <button type="button" class="cta" data-act="again">Again: R</button><p class="small">Back to the start in ${booth.resetIn} s</p></div>`;
+      case 'board': return `<div class="results"><h2>Best keepers of this booth</h2>${water}${boards()}<button type="button" class="cta" data-act="haul">Next player: SPACE</button> <button type="button" class="cta" data-act="again">Again: R</button><p class="small">Back to the start in ${booth.resetIn} s</p></div>`;
       default: return '';
     }
   }

@@ -37,6 +37,8 @@ kbd { font: inherit; display: inline-block; min-width: 1.7em; padding: 0 .35em; 
 #panel p { font-size: 32px; line-height: 1.35; margin-top: 18px; max-width: 24em; }
 #panel .cta { margin-top: 20px; display: inline-block; background: var(--signal); color: #10151a; padding: 11px 28px; font-size: 34px; }
 #panel .small { font-size: 24px; color: var(--faded); }
+/* On the title screen it sits above the heading: lower down it would push the button into the crane. */
+#panel > .water { position: absolute; top: -40px; margin: 0; }
 .count { font-size: 320px; line-height: 1; }
 
 .results { background: rgba(13, 25, 38, .93); padding: 34px 44px 38px; border-left: 8px solid var(--paper); }
