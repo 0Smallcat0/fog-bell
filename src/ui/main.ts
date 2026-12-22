@@ -1,6 +1,6 @@
-import { parseBoard } from '../core/board.ts';
+import { listOf, parseBoard } from '../core/board.ts';
 import type { Entry } from '../core/board.ts';
-import { Booth } from '../core/booth.ts';
+import { Booth, parseSeed } from '../core/booth.ts';
 import type { Key } from '../core/booth.ts';
 import type { Point } from '../core/chart.ts';
 import { RAID, REPLAY_SECONDS, RUN_SECONDS } from '../core/config.ts';
@@ -47,13 +47,19 @@ function startBooth(): void {
   const load = (): Entry[] => { try { return parseBoard(localStorage.getItem(STORE)); } catch { return []; } };
   const booth = new Booth({
     seed: () => crypto.getRandomValues(new Uint32Array(1))[0]! >>> 1,
+    water: parseSeed(location.hash),
     now: () => Date.now(),
     board: load(),
     // A full or blocked storage must not stop the queue; the list then lives until the page closes.
     save: (board) => { try { localStorage.setItem(STORE, JSON.stringify(board)); } catch { /* keep playing */ } },
   });
 
+  // Another tab saved or cleared the board: take it over, or the next save here would undo that.
+  addEventListener('storage', (e) => { if (e.key === STORE) booth.board = load(); });
+
   let crowd: Window | null = null;
+  // A crowd window outlives a reload of this page and reports back.
+  addEventListener('message', (e) => { if (e.data === 'fog-bell-crowd') crowd = e.source as Window; });
   let last = performance.now();
   let message = { text: '', bad: false, until: 0 };
   let stamp: { p: Point; text: string; at: number } | null = null;
@@ -116,7 +122,9 @@ function startBooth(): void {
       return;
     }
     const typing = booth.screen === 'results' && booth.ranked;
-    if (typing && /^[a-z0-9]$/i.test(e.key)) { press({ letter: e.key.toUpperCase() }, e.timeStamp); return; }
+    // On a keyboard set to another alphabet the key's place decides, so F, C and M stay letters here.
+    const letter = /^[a-z0-9]$/i.test(e.key) ? e.key : /^(?:Key|Digit)(.)$/.exec(e.code)?.[1];
+    if (typing && letter) { press({ letter: letter.toUpperCase() }, e.timeStamp); return; }
     const keys: Record<string, Key> = {
       Space: 'haul', ArrowUp: 'north', KeyW: 'north', ArrowDown: 'south', KeyS: 'south',
       ArrowLeft: 'left', ArrowRight: 'right', Enter: 'enter', NumpadEnter: 'enter', KeyR: 'again',
@@ -139,22 +147,25 @@ function startBooth(): void {
     if (act.startsWith('letter')) {
       const i = Number(act.slice(6));
       if (booth.cursor === i) press('north', e.timeStamp);
-      while (booth.cursor < i) press('right', e.timeStamp);
-      while (booth.cursor > i) press('left', e.timeStamp);
+      // Counted, not "until it is there": just after a run the booth ignores keys and the cursor stays.
+      for (let n = booth.cursor; n < i; n++) press('right', e.timeStamp);
+      for (let n = booth.cursor; n > i; n--) press('left', e.timeStamp);
     } else press(act as 'haul' | 'enter' | 'again', e.timeStamp);
   });
 
   const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const list = (crew: boolean): string => {
-    const rows = booth.board.filter((e) => e.crew === crew);
+    const rows = listOf(booth.board, crew, booth.water);
     return rows.length === 0 ? '<li class="none">No run yet</li>'
       : rows.map((e, i) => `<li${e === booth.saved ? ' class="me"' : ''}><span>${i + 1}</span><span>${esc(e.name)}</span><span>${e.score}</span></li>`).join('');
   };
   const boards = (): string => `<div class="boards"><div><h3>Alone</h3><ol>${list(false)}</ol></div><div><h3>With a shouting queue</h3><ol>${list(true)}</ol></div></div>`;
 
+  const water = booth.water === undefined ? '' : `<p class="water">Same water for everyone: ${booth.water}</p>`;
+
   function panelHtml(): string {
     switch (booth.screen) {
-      case 'attract': return `<h1>Fog Bell</h1><p>Haul the cargo. Watch the chart. Ring the right bell before the raiders come out of the fog.</p><button type="button" class="cta" data-act="haul">Press SPACE to play</button> <span class="small">&nbsp; 75 seconds, no sign-up</span>`;
+      case 'attract': return `<h1>Fog Bell</h1><p>Haul the cargo. Watch the chart. Ring the right bell before the raiders come out of the fog.</p>${water}<button type="button" class="cta" data-act="haul">Press SPACE to play</button> <span class="small">&nbsp; 75 seconds, no sign-up</span>`;
       case 'countdown': return `<div class="count">${booth.countdown}</div>`;
       case 'results': {
         const s = booth.summary!;
@@ -164,13 +175,13 @@ function startBooth(): void {
           return o?.result === 'read' ? `<li><i data-fill="${Math.round(((x.end - o.at) / (x.end - x.depart)) * 66)}"></i><b>${mark} ${(x.end - o.at).toFixed(1)}</b></li>` : `<li class="caught"><b>${mark} missed</b></li>`;
         }).join('');
         const letters = booth.initials.map((c, i) => `<button type="button" data-act="letter${i}" class="${i === booth.cursor ? 'on' : ''}">${c}</button>`).join('');
-        return `<div class="results"><div class="total"><b>${s.score}</b><span>${booth.crew ? 'with a shouting queue' : 'alone'}${booth.rank ? `, place ${booth.rank}` : ''}</span></div>
+        return `<div class="results"><div class="total"><b>${s.score}</b><span>${booth.crew ? 'with a shouting queue' : 'alone'}${booth.ranked ? `, place ${booth.rank}` : ''}</span></div>
           <h2>${s.read} of ${s.raids} raids read</h2><ul class="raids">${raids}</ul>
           <div class="facts"><span><b>${s.spare.toFixed(1)} s</b> to spare on average</span><span><b>${Math.round((s.hauled / s.crates) * 100)}%</b> of crates</span><span><b>${s.falseAlarms}</b> false alarms</span></div>
           <p>${s.advice}</p>
           ${booth.ranked ? `<div class="initials">${letters}<button type="button" class="save" data-act="enter">Save</button><span class="small">Type three letters, then Enter</span></div>` : '<button type="button" class="cta" data-act="enter">Press SPACE to go on</button>'}</div>`;
       }
-      case 'board': return `<div class="results"><h2>Best keepers of this booth</h2>${boards()}<button type="button" class="cta" data-act="haul">Next player: SPACE</button> <button type="button" class="cta" data-act="again">Again: R</button><p class="small">Back to the start in ${booth.resetIn} s</p></div>`;
+      case 'board': return `<div class="results"><h2>Best keepers of this booth</h2>${water}${boards()}<button type="button" class="cta" data-act="haul">Next player: SPACE</button> <button type="button" class="cta" data-act="again">Again: R</button><p class="small">Back to the start in ${booth.resetIn} s</p></div>`;
       default: return '';
     }
   }

@@ -26,7 +26,7 @@ npm ci
 npm start        # builds and serves http://127.0.0.1:4173
 ```
 
-`dist/index.html` is the whole game in one file (33 kB, no network). It also runs from a USB stick with a double click.
+`dist/index.html` is the whole game in one file (34 kB, no network). It also runs from a USB stick with a double click.
 
 | Key | |
 | --- | --- |
@@ -44,6 +44,7 @@ The whole game also works by touch.
 - **The queue plays too.** Press `C` and drag the second window to a second screen. It shows the chart without fog, so the people waiting shout "North!" while the player cannot see why. Runs with the crowd chart open have their own leaderboard.
 - **Under three minutes per person.** Practice, run and results end on their own. A player who is caught by every raid still gets the full run and is never thrown out.
 - **No staff needed.** A demo plays while nobody is there, the practice waits for the right key, and the booth resets 20 seconds after someone walks away.
+- **Tournament.** Open the page with `#seed=123` (any whole number from 1 to 2147483647) and every counted run meets the same boats and crates. Each seed has its own leaderboard. The demo and the practice stay as they are. Reload the page after changing the seed.
 - **Offline.** The leaderboard stays on the booth's own machine and stores three initials, never a name or an address.
 
 ## Does the score measure looking?

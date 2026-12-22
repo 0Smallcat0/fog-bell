@@ -13,6 +13,7 @@ export function startCrowd(draw: (paint: (g: CanvasRenderingContext2D) => void) 
   document.title = 'Fog Bell: crowd chart';
   let plan: Plan | null = null;
   note.textContent = 'Waiting for the player…';
+  setInterval(() => { (window.opener as Window | null)?.postMessage('fog-bell-crowd', '*'); }, 1000);
   addEventListener('message', (e) => {
     if (e.source !== window.opener || !isFrame(e.data)) return;
     const frame = e.data;

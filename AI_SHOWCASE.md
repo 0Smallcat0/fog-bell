@@ -13,3 +13,18 @@ Fog Bell was written with Claude Code, an AI coding agent, working to a brief se
 **5. A second reader that is not a language model.** IntelliJ IDEA 2026.3.2 inspected the project without its window. Its first run listed 22 findings. Nine were changed: a font without a fallback, two templates that built HTML attributes out of string pieces, a README sentence of 53 words, and wording. The rest were false alarms, most of them CSS classes that the game sets while it runs. The two inspections behind them are switched off in [tools/inspections.xml](tools/inspections.xml) with the reason next to them. `npm run inspect` repeats the check, and CI runs it on every push.
 
 **6. Numbers that cannot drift.** The table in the README is compared with `docs/lab.json` in the test suite.
+
+**7. JetBrains Junie, first as builder, then as second reader.** Junie CLI got two tasks, each in one message, and did not commit anything itself. The code was read and the checks were run again before each commit.
+
+- *Builder (Claude Sonnet 5.6 in Junie, 9 minutes).* Task: a tournament mode, so that all players of one event meet the same boats and crates. Junie wrote the tests first, gave each seed its own leaderboard, and took screenshots of the page. The first screenshots showed the seed line pushing the button onto the crane, so it moved the line above the title.
+- *Second reader (Claude Opus 5.6 in Junie, 17 minutes).* Task: "The game stands on an exhibition booth for eight hours a day. Look for real defects that a visitor or the booth staff would meet. Drop every suspect you cannot reproduce." It listed 16 suspects, reproduced eight and fixed those.
+
+All 32 tests were green before the second task. These are three of the eight defects it still found:
+
+| What a visitor would have seen | Why the tests missed it |
+| --- | --- |
+| The page freezes for good if you tap your second initial within 0.8 seconds of the result | A loop in the page waited for a cursor that the booth was still holding |
+| After someone skips the practice during a pause, the next player's practice starts with still water | No test skipped at that moment |
+| A normal tab and a tournament tab erase each other's scores | Every test used one tab |
+
+Three of the eight fixes came with a test that failed before. The other five need a browser and were checked with a throwaway script on the old and the new build. The order that worked: ask for proof before a fix, and ask for the list of suspects that turned out to be fine.

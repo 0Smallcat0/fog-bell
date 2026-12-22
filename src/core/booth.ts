@@ -1,4 +1,4 @@
-import { BOARD_SIZE, addEntry, rankOf } from './board.ts';
+import { BOARD_SIZE, addEntry, isSeed, rankOf } from './board.ts';
 import type { Entry } from './board.ts';
 import type { Side } from './chart.ts';
 import { REPLAY_SECONDS } from './config.ts';
@@ -22,8 +22,16 @@ export const PRACTICE_SEED = ((): number => {
   for (let seed = 1; ; seed++) if (makePlan(seed).threats[1]!.kind === 'feint') return seed;
 })();
 
+/** The tournament seed in a page address such as `#seed=123`; anything else is no tournament. */
+export function parseSeed(hash: string): number | undefined {
+  const seed = Number(/^#seed=(\d+)$/.exec(hash)?.[1]);
+  return isSeed(seed) ? seed : undefined;
+}
+
 export interface BoothOptions {
   readonly seed: () => number;
+  /** Tournament seed: every counted run uses it. */
+  readonly water?: number | undefined;
   readonly now: () => number;
   readonly board: readonly Entry[];
   readonly save: (board: readonly Entry[]) => void;
@@ -58,6 +66,7 @@ export class Booth {
     this.run = startRun(options.seed());
   }
 
+  get water(): number | undefined { return this.#options.water; }
   get ranked(): boolean { return this.rank > 0 && this.rank <= BOARD_SIZE; }
   get countdown(): number { return Math.ceil(COUNTDOWN - this.at); }
   /** Seconds until the booth resets itself for the next player, on the screens where it does. */
@@ -120,9 +129,13 @@ export class Booth {
     this.idle = 0;
     this.replay = null;
     this.frozen = false;
+    this.#hold = 0;
     this.#sinceReplay = Infinity;
-    if (screen === 'attract' || screen === 'countdown') this.run = startRun(this.#options.seed());
-    if (screen === 'countdown') this.crew = false;
+    if (screen === 'attract') this.run = startRun(this.#options.seed());
+    if (screen === 'countdown') {
+      this.run = startRun(this.water ?? this.#options.seed());
+      this.crew = false;
+    }
     if (screen === 'practice') {
       this.run = startRun(PRACTICE_SEED);
       this.lesson = 'crate';
@@ -159,6 +172,11 @@ export class Booth {
       this.lesson = stop[0];
       this.frozen = true;
       this.idle = 0;
+      if (stop[0] === 'crate') {
+        // An early pull must not spoil the lesson: no jam, and no waiting for a crate that is already hauled.
+        run.closedUntil = 0;
+        if (run.taken.has(0)) { this.lesson = 'rhythm'; this.frozen = false; }
+      }
       if (stop[0] === 'feint' || stop[0] === 'back') this.#hold = HOLD[stop[0]];
     }
     return events;
@@ -195,7 +213,7 @@ export class Booth {
     if (caught) this.replay = { threat: caught.threat, at: 0 };
     if (this.run.over) {
       this.summary = summarize(this.run);
-      this.rank = this.run.score > 0 ? rankOf(this.board, this.run.score, this.crew) : 0;
+      this.rank = this.run.score > 0 ? rankOf(this.board, this.run.score, this.crew, this.water) : 0;
       this.initials = ['A', 'A', 'A'];
       this.cursor = 0;
       this.saved = null;
@@ -219,7 +237,7 @@ export class Booth {
       const i = LETTERS.indexOf(this.initials[this.cursor]!) + (key === 'north' ? 1 : -1);
       this.initials[this.cursor] = LETTERS[(i + LETTERS.length) % LETTERS.length]!;
     } else if (key === 'enter' || (key === 'haul' && this.cursor === 2)) {
-      this.saved = { name: this.initials.join(''), score: this.run.score, read: this.summary!.read, crew: this.crew, at: this.#options.now() };
+      this.saved = { name: this.initials.join(''), score: this.run.score, read: this.summary!.read, crew: this.crew, at: this.#options.now(), ...(this.water !== undefined && { seed: this.water }) };
       this.board = addEntry(this.board, this.saved);
       this.#options.save(this.board);
       this.#show('board');

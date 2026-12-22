@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Booth, IDLE_SECONDS } from '../src/core/booth.ts';
+import { Booth, IDLE_SECONDS, PRACTICE_SEED, parseSeed } from '../src/core/booth.ts';
 import type { Screen } from '../src/core/booth.ts';
 import type { Entry } from '../src/core/board.ts';
 
 const DT = 1 / 60;
-const open = (board: Entry[] = []): { booth: Booth; saves: (readonly Entry[])[] } => {
+const open = (board: Entry[] = [], water?: number): { booth: Booth; saves: (readonly Entry[])[] } => {
   const saves: (readonly Entry[])[] = [];
   let seed = 100;
-  return { booth: new Booth({ seed: () => seed++, now: () => 1, board, save: (b) => saves.push(b) }), saves };
+  return { booth: new Booth({ seed: () => seed++, water, now: () => 1, board, save: (b) => saves.push(b) }), saves };
 };
 /** Tick until the screen changes to `screen`; `each` is the player. Returns the seconds it took. */
 const until = (booth: Booth, screen: Screen, each: () => void = () => {}, limit = 200): number => {
@@ -87,6 +87,36 @@ test('practice waits for the right key and ignores the wrong one', () => {
   assert.equal(booth.run.outcomes.size, 1);
 });
 
+test('practice skipped during a pause does not leave the pause to the next player', () => {
+  for (const lesson of ['feint', 'back'] as const) {
+    const { booth } = open();
+    booth.press('haul');
+    while (booth.lesson !== lesson) { booth.tick(DT); goodPlayer(booth)(); }
+    booth.press('enter');
+    until(booth, 'results');
+    until(booth, 'attract');
+    booth.press('haul');
+    wait(booth, 1);
+    assert.ok(booth.run.t > 0.9, `after ${lesson} the water stands still at ${booth.run.t}`);
+    wait(booth, 2);
+    assert.deepEqual([booth.lesson, booth.frozen], ['crate', true], lesson);
+  }
+});
+
+test('a pull just before the first practice crate does not spoil the lesson', () => {
+  for (const early of [0.3, 0.05]) {
+    const { booth } = open();
+    booth.press('haul');
+    while (booth.run.t < booth.run.plan.crates[0]! - early) booth.tick(DT);
+    booth.press('haul');
+    wait(booth, 1);
+    if (booth.frozen) booth.press('haul');
+    assert.equal(booth.run.hauled, 1, `pulled ${early} s early: SPACE hauls the crate`);
+    assert.equal(booth.run.closedUntil <= booth.run.t, true, `pulled ${early} s early: the crane is not jammed`);
+    assert.deepEqual([booth.lesson, booth.frozen], ['rhythm', false]);
+  }
+});
+
 test('whoever walks away leaves a clean booth behind', () => {
   const { booth, saves } = open();
   booth.press('haul');
@@ -124,6 +154,54 @@ test('a caught raid stops the clock for the replay and nothing can be pressed me
   wait(booth, 3);
   assert.equal(booth.replay, null);
   assert.ok(booth.run.t > t);
+});
+
+test('only a whole number from 1 to 2147483647 behind #seed= is a seed', () => {
+  assert.equal(parseSeed('#seed=1'), 1);
+  assert.equal(parseSeed('#seed=123'), 123);
+  assert.equal(parseSeed('#seed=2147483647'), 2147483647);
+  for (const hash of ['', '#', '#crowd', '#seed=', '#seed=0', '#seed=2147483648', '#seed=-5', '#seed=1.5', '#seed=1e3', '#seed=0x10', '#seed= 7', '#seed=12a', '#seed=1&x=2', '#SEED=1', 'seed=1']) {
+    assert.equal(parseSeed(hash), undefined, hash);
+  }
+});
+
+test('in a tournament every counted run is the same water; demo and practice are not touched', () => {
+  const { booth } = open([], 123);
+  assert.equal(booth.run.plan.seed, 100, 'the demo');
+  until(booth, 'attract', undefined, 1);
+  booth.press('haul');
+  assert.equal(booth.run.plan.seed, PRACTICE_SEED);
+  booth.press('enter');
+  assert.equal(booth.run.plan.seed, 123);
+  until(booth, 'results', goodPlayer(booth));
+  assert.equal(booth.run.plan.seed, 123);
+  wait(booth, 1); booth.press('enter'); wait(booth, 1);
+  assert.equal(booth.screen, 'board');
+  booth.press('again');
+  assert.equal(booth.run.plan.seed, 123, 'again');
+  until(booth, 'results');
+  until(booth, 'attract');
+  assert.notEqual(booth.run.plan.seed, 123, 'the demo after a tournament run');
+});
+
+test('a tournament run is ranked and saved apart from normal runs', () => {
+  const normal: Entry[] = Array.from({ length: 8 }, (_, i) => ({ name: 'OLD', score: 100000 + i, read: 8, crew: false, at: i }));
+  const { booth, saves } = open(normal, 123);
+  booth.press('haul'); booth.press('enter');
+  until(booth, 'results', goodPlayer(booth));
+  assert.equal(booth.rank, 1);
+  wait(booth, 1); booth.press('enter'); booth.press('enter'); booth.press('enter');
+  assert.equal(booth.screen, 'board');
+  assert.equal(booth.saved!.seed, 123);
+  assert.equal(saves[0]!.length, 9, 'the normal board is kept');
+});
+
+test('a normal run is saved without a seed', () => {
+  const { booth } = open();
+  booth.press('haul'); booth.press('enter');
+  until(booth, 'results', goodPlayer(booth));
+  wait(booth, 1); booth.press('enter'); booth.press('enter'); booth.press('enter');
+  assert.equal('seed' in booth.saved!, false);
 });
 
 test('a hundred players in a row', () => {
