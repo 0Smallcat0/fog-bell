@@ -54,7 +54,12 @@ function startBooth(): void {
     save: (board) => { try { localStorage.setItem(STORE, JSON.stringify(board)); } catch { /* keep playing */ } },
   });
 
+  // Another tab saved or cleared the board: take it over, or the next save here would undo that.
+  addEventListener('storage', (e) => { if (e.key === STORE) booth.board = load(); });
+
   let crowd: Window | null = null;
+  // A crowd window outlives a reload of this page and reports back.
+  addEventListener('message', (e) => { if (e.data === 'fog-bell-crowd') crowd = e.source as Window; });
   let last = performance.now();
   let message = { text: '', bad: false, until: 0 };
   let stamp: { p: Point; text: string; at: number } | null = null;
@@ -117,7 +122,9 @@ function startBooth(): void {
       return;
     }
     const typing = booth.screen === 'results' && booth.ranked;
-    if (typing && /^[a-z0-9]$/i.test(e.key)) { press({ letter: e.key.toUpperCase() }, e.timeStamp); return; }
+    // On a keyboard set to another alphabet the key's place decides, so F, C and M stay letters here.
+    const letter = /^[a-z0-9]$/i.test(e.key) ? e.key : /^(?:Key|Digit)(.)$/.exec(e.code)?.[1];
+    if (typing && letter) { press({ letter: letter.toUpperCase() }, e.timeStamp); return; }
     const keys: Record<string, Key> = {
       Space: 'haul', ArrowUp: 'north', KeyW: 'north', ArrowDown: 'south', KeyS: 'south',
       ArrowLeft: 'left', ArrowRight: 'right', Enter: 'enter', NumpadEnter: 'enter', KeyR: 'again',
@@ -140,8 +147,9 @@ function startBooth(): void {
     if (act.startsWith('letter')) {
       const i = Number(act.slice(6));
       if (booth.cursor === i) press('north', e.timeStamp);
-      while (booth.cursor < i) press('right', e.timeStamp);
-      while (booth.cursor > i) press('left', e.timeStamp);
+      // Counted, not "until it is there": just after a run the booth ignores keys and the cursor stays.
+      for (let n = booth.cursor; n < i; n++) press('right', e.timeStamp);
+      for (let n = booth.cursor; n > i; n--) press('left', e.timeStamp);
     } else press(act as 'haul' | 'enter' | 'again', e.timeStamp);
   });
 
@@ -167,7 +175,7 @@ function startBooth(): void {
           return o?.result === 'read' ? `<li><i data-fill="${Math.round(((x.end - o.at) / (x.end - x.depart)) * 66)}"></i><b>${mark} ${(x.end - o.at).toFixed(1)}</b></li>` : `<li class="caught"><b>${mark} missed</b></li>`;
         }).join('');
         const letters = booth.initials.map((c, i) => `<button type="button" data-act="letter${i}" class="${i === booth.cursor ? 'on' : ''}">${c}</button>`).join('');
-        return `<div class="results"><div class="total"><b>${s.score}</b><span>${booth.crew ? 'with a shouting queue' : 'alone'}${booth.rank ? `, place ${booth.rank}` : ''}</span></div>
+        return `<div class="results"><div class="total"><b>${s.score}</b><span>${booth.crew ? 'with a shouting queue' : 'alone'}${booth.ranked ? `, place ${booth.rank}` : ''}</span></div>
           <h2>${s.read} of ${s.raids} raids read</h2><ul class="raids">${raids}</ul>
           <div class="facts"><span><b>${s.spare.toFixed(1)} s</b> to spare on average</span><span><b>${Math.round((s.hauled / s.crates) * 100)}%</b> of crates</span><span><b>${s.falseAlarms}</b> false alarms</span></div>
           <p>${s.advice}</p>

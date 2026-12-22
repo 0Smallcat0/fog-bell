@@ -87,6 +87,36 @@ test('practice waits for the right key and ignores the wrong one', () => {
   assert.equal(booth.run.outcomes.size, 1);
 });
 
+test('practice skipped during a pause does not leave the pause to the next player', () => {
+  for (const lesson of ['feint', 'back'] as const) {
+    const { booth } = open();
+    booth.press('haul');
+    while (booth.lesson !== lesson) { booth.tick(DT); goodPlayer(booth)(); }
+    booth.press('enter');
+    until(booth, 'results');
+    until(booth, 'attract');
+    booth.press('haul');
+    wait(booth, 1);
+    assert.ok(booth.run.t > 0.9, `after ${lesson} the water stands still at ${booth.run.t}`);
+    wait(booth, 2);
+    assert.deepEqual([booth.lesson, booth.frozen], ['crate', true], lesson);
+  }
+});
+
+test('a pull just before the first practice crate does not spoil the lesson', () => {
+  for (const early of [0.3, 0.05]) {
+    const { booth } = open();
+    booth.press('haul');
+    while (booth.run.t < booth.run.plan.crates[0]! - early) booth.tick(DT);
+    booth.press('haul');
+    wait(booth, 1);
+    if (booth.frozen) booth.press('haul');
+    assert.equal(booth.run.hauled, 1, `pulled ${early} s early: SPACE hauls the crate`);
+    assert.equal(booth.run.closedUntil <= booth.run.t, true, `pulled ${early} s early: the crane is not jammed`);
+    assert.deepEqual([booth.lesson, booth.frozen], ['rhythm', false]);
+  }
+});
+
 test('whoever walks away leaves a clean booth behind', () => {
   const { booth, saves } = open();
   booth.press('haul');

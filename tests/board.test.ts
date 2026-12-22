@@ -46,6 +46,12 @@ test('on equal scores the earlier run stays ahead', () => {
   assert.equal(rankOf([entry(100)], 100, false), 2);
 });
 
+test('a tie goes where the rank said, even when the machine clock was set back', () => {
+  const old = entry(100, false, 2000);
+  const late = entry(100, false, 1000);
+  assert.equal(addEntry([old], late).indexOf(late) + 1, rankOf([old], 100, false));
+});
+
 test('broken storage is an empty board, not a dead booth', () => {
   assert.deepEqual(parseBoard(null), []);
   assert.deepEqual(parseBoard('{oops'), []);

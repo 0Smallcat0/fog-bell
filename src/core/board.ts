@@ -13,9 +13,9 @@ export const listOf = (board: readonly Entry[], crew: boolean, seed?: number): E
 export const rankOf = (board: readonly Entry[], score: number, crew: boolean, seed?: number): number =>
   listOf(board, crew, seed).filter((e) => e.score >= score).length + 1;
 
-/** Only the list the entry joins is cut to size; the others are kept as they are. */
+/** Only the list the entry joins is cut to size; the others are kept as they are. The sort is stable, so on a tie the new entry comes last. */
 export function addEntry(board: readonly Entry[], entry: Entry): Entry[] {
-  const all = [...board, entry].sort((a, b) => b.score - a.score || a.at - b.at);
+  const all = [...board, entry].sort((a, b) => b.score - a.score);
   const dropped = new Set(listOf(all, entry.crew, entry.seed).slice(BOARD_SIZE));
   return all.filter((e) => !dropped.has(e));
 }

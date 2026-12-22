@@ -129,6 +129,7 @@ export class Booth {
     this.idle = 0;
     this.replay = null;
     this.frozen = false;
+    this.#hold = 0;
     this.#sinceReplay = Infinity;
     if (screen === 'attract') this.run = startRun(this.#options.seed());
     if (screen === 'countdown') {
@@ -171,6 +172,11 @@ export class Booth {
       this.lesson = stop[0];
       this.frozen = true;
       this.idle = 0;
+      if (stop[0] === 'crate') {
+        // An early pull must not spoil the lesson: no jam, and no waiting for a crate that is already hauled.
+        run.closedUntil = 0;
+        if (run.taken.has(0)) { this.lesson = 'rhythm'; this.frozen = false; }
+      }
       if (stop[0] === 'feint' || stop[0] === 'back') this.#hold = HOLD[stop[0]];
     }
     return events;

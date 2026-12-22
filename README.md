@@ -26,7 +26,7 @@ npm ci
 npm start        # builds and serves http://127.0.0.1:4173
 ```
 
-`dist/index.html` is the whole game in one file (33 kB, no network). It also runs from a USB stick with a double click.
+`dist/index.html` is the whole game in one file (34 kB, no network). It also runs from a USB stick with a double click.
 
 | Key | |
 | --- | --- |
