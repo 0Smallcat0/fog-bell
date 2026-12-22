@@ -10,8 +10,8 @@ What can 75 seconds at a booth teach that a player takes into the next match? We
 | --- | --- |
 | last-hitting asks for your eyes at a fixed rhythm | crates pass the hook every 1.3 s, later every 0.95 s |
 | the enemy shows on the minimap for a moment | a bow turns into a channel for 1.5 s of light |
-| then the enemy is missing | the boat is in the fog for 4.8 s, later 3.2 s |
-| a roam can be a fake | 4 of 12 boats come back after 1.9 s |
+| then the enemy is missing | the boat is in the fog for about 4.7 s, later about 3.4 s |
+| a roam can be a fake | 4 of the 12 turns are feints: the boat is back in the light after 1.9 s |
 | calling it early saves the lane | the bell pays 100 points plus up to 200 for the time left |
 | calling everything makes the team stop listening | a false bell costs 150 points and shuts the crane for 2 s |
 
@@ -21,7 +21,7 @@ A game about looking must reward looking. We wrote players who have one pair of 
 
 The first rules failed that check. Ringing at random beat a player who never looked, 1,325 points to 756, because a false bell cost only 50. Mashing had to be ruled out as well, so a pull at empty water now jams the crane. The false bell went to 150 points, and random ringing fell below never looking.
 
-The simulated players compare rules with each other. They are not a study of people.
+The simulated players compare rules with each other.
 
 ## Fairness by tests
 

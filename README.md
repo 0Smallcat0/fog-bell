@@ -41,7 +41,7 @@ The whole game also works by touch.
 
 ## Made for a queue
 
-- **The queue plays too.** Press `C` and drag the second window to a second screen. It shows the chart without fog, so the people waiting shout "North!" while the player cannot see why. Runs with the crowd chart open have their own leaderboard.
+- **The queue plays too.** Press `C`, drag the second window to a second screen, and click the game again so its keys work. It shows the chart without fog, so the people waiting shout "North!" while the player cannot see why. Runs with the crowd chart open have their own leaderboard.
 - **Under three minutes per person.** Practice, run and results end on their own. A player who is caught by every raid still gets the full run and is never thrown out.
 - **No staff needed.** A demo plays while nobody is there, the practice waits for the right key, and the booth resets 20 seconds after someone walks away.
 - **Tournament.** Open the page with `#seed=123` (any whole number from 1 to 2147483647) and every counted run meets the same boats and crates. Each seed has its own leaderboard. The demo and the practice stay as they are. Reload the page after changing the seed.
@@ -70,7 +70,7 @@ Looking more often pays, up to a point: whoever stares at the chart loses the ca
 ## How it is built
 
 - **A run is a function of its seed.** `src/core` holds the rules, with no browser code. The crowd window receives only the seed and the clock and works out the same chart by itself.
-- **Fairness is tested over 1,000 seeds.** Every raid shows its bow in the light for more than a second. A feint cannot be told from a raid until the fog. Every run has the same number of raids. No bow points into a channel unless the boat sails there.
+- **Fairness is tested over hundreds of seeds,** the visibility of every raid over 1,000. Every raid shows its bow in the light for more than a second. A feint cannot be told from a raid until the fog. Every run has the same number of raids. No bow points into a channel unless the boat sails there.
 - **A key counts when it was pressed,** not at the next frame.
 - **No runtime dependencies.** The picture is drawn on a canvas and the sound is made with Web Audio. There are no image, font or audio files.
 
