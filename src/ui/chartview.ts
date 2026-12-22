@@ -147,7 +147,7 @@ export function drawChart(g: Ctx, plan: Plan, t: number, size: number, options: 
     g.fillStyle = INK;
     g.font = font(23 * px);
     g.textAlign = 'center';
-    g.fillText('The bow turned here', (gate.x + 0.1) * size, (threat.side === 'north' ? 0.05 : 0.972) * size);
+    g.fillText('The bow turned here', (gate.x + 0.1) * size, (threat.side === 'north' ? 0.05 : 0.986) * size);
   }
 
   BOATS.forEach((_, b) => {

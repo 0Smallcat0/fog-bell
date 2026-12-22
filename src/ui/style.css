@@ -44,7 +44,7 @@ kbd { font: inherit; display: inline-block; min-width: 1.7em; padding: 0 .35em; 
 .results .total b { font-size: 132px; line-height: 1; }
 .results .total span { font-size: 32px; color: var(--faded); }
 .raids { display: flex; gap: 10px; padding: 0; margin-top: 22px; }
-.raids li { list-style: none; flex: 1; height: 112px; border: 2px solid var(--faded); position: relative; font-size: 22px; text-align: center; padding-top: 6px; }
+.raids li { list-style: none; flex: 1; height: 112px; border: 2px solid var(--faded); position: relative; font-size: 19px; text-align: center; padding-top: 6px; }
 .raids li i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); }
 .raids li.caught { border: 2px dashed var(--signal); color: var(--signal); }
 .facts { display: flex; gap: 34px; margin-top: 18px; font-size: 26px; color: var(--faded); }
