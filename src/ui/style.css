@@ -72,7 +72,7 @@ kbd { font: inherit; display: inline-block; min-width: 1.7em; padding: 0 .35em; 
 .initials button.step { width: 72px; font-size: 40px; }
 .initials .save { width: auto; padding: 0 28px; font-size: 32px; background: var(--signal); border-color: var(--signal); color: #10151a; }
 
-.results .cta + .cta { margin-left: 12px; background: none; color: var(--paper); border: 2px solid var(--faded); }
+#panel .results .cta + .cta { margin-left: 12px; background: none; color: var(--paper); border: 2px solid var(--faded); }
 .boards { display: flex; gap: 44px; margin-top: 20px; }
 .boards div { flex: 1; }
 .boards h3 { font-size: 28px; border-bottom: 3px solid var(--paper); padding-bottom: 6px; }

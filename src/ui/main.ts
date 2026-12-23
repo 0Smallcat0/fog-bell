@@ -83,7 +83,7 @@ function startBooth(): void {
   const leave = (): void => { left = true; leftAt = performance.now(); };
   addEventListener('blur', leave);
   for (const back of ['focus', 'pointerdown', 'keydown']) addEventListener(back, () => { left = false; }, true);
-  // Not for ever: a run nobody comes back to plays out, so the booth resets for the next in the queue.
+  // Twenty seconds at most: a run nobody comes back to plays out, so the booth resets for the next in the queue.
   const waiting = (): boolean => left && booth.screen === 'play' && performance.now() - leftAt < 20_000
     && !(crowdFocus && crowd !== null && !crowd.closed);
   let last = performance.now();
