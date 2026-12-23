@@ -106,8 +106,8 @@ export class Booth {
         if (key === 'north' || key === 'south') return ring(this.run, key);
         return [];
       case 'results':
-        // Whoever hammered SPACE to the last second should still see their result.
-        if (this.at > 0.8) this.#resultsKey(key);
+        // Whoever hammers SPACE past the last second should still see their result.
+        if (this.at > (key === 'haul' ? 3 : 0.8)) this.#resultsKey(key);
         return [];
       case 'board':
         if (this.at <= 0.4) return [];
@@ -195,6 +195,8 @@ export class Booth {
       this.lesson = 'rhythm';
       return ring(this.run, key);
     }
+    // Ringing at the feint is the mistake this lesson is about, so it has to sound like one.
+    if (this.lesson === 'look' && (key === 'north' || key === 'south')) return ring(this.run, key);
     return [];
   }
 
@@ -236,11 +238,11 @@ export class Booth {
     else if (key === 'north' || key === 'south') {
       const i = LETTERS.indexOf(this.initials[this.cursor]!) + (key === 'north' ? 1 : -1);
       this.initials[this.cursor] = LETTERS[(i + LETTERS.length) % LETTERS.length]!;
-    } else if (key === 'enter' || (key === 'haul' && this.cursor === 2)) {
+    } else if (key === 'enter') {
       this.saved = { name: this.initials.join(''), score: this.run.score, read: this.summary!.read, crew: this.crew, at: this.#options.now(), ...(this.water !== undefined && { seed: this.water }) };
       this.board = addEntry(this.board, this.saved);
       this.#options.save(this.board);
       this.#show('board');
-    } else if (key === 'haul') this.cursor++;
+    }
   }
 }

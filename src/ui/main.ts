@@ -2,6 +2,7 @@ import { listOf, parseBoard } from '../core/board.ts';
 import type { Entry } from '../core/board.ts';
 import { Booth, parseSeed } from '../core/booth.ts';
 import type { Key } from '../core/booth.ts';
+import { CHANNEL } from '../core/chart.ts';
 import type { Point } from '../core/chart.ts';
 import { RAID, REPLAY_SECONDS, RUN_SECONDS } from '../core/config.ts';
 import { BOATS, boatAt } from '../core/plan.ts';
@@ -23,10 +24,15 @@ const [points, chain, clock, note, panel, haulButton] = ['points', 'chain', 'clo
 const bells = { north: el('north'), south: el('south') };
 const backdrop = document.createElement('canvas');
 let ratio = 1;
+/** Phones and tablets: no keys to name, and held upright the whole game lies on its side to fill the screen. */
+const touchOnly = matchMedia('(hover: none) and (pointer: coarse)').matches;
+document.body.classList.toggle('touch', touchOnly);
 
 function fit(): void {
-  const scale = Math.min(innerWidth / 1600, innerHeight / 900);
-  stage.style.transform = `scale(${scale}) translate(-50%, -50%)`;
+  const turned = touchOnly && innerHeight > innerWidth;
+  const [wide, high] = turned ? [innerHeight, innerWidth] : [innerWidth, innerHeight];
+  const scale = Math.min(wide / 1600, high / 900);
+  stage.style.transform = `${turned ? 'rotate(90deg) ' : ''}scale(${scale}) translate(-50%, -50%)`;
   ratio = Math.min(2, Math.max(0.5, scale * devicePixelRatio));
   for (const c of [canvas, backdrop]) { c.width = Math.round(1600 * ratio); c.height = Math.round(900 * ratio); }
   const b = backdrop.getContext('2d')!;
@@ -59,7 +65,16 @@ function startBooth(): void {
 
   let crowd: Window | null = null;
   // A crowd window outlives a reload of this page and reports back.
-  addEventListener('message', (e) => { if (e.data === 'fog-bell-crowd') crowd = e.source as Window; });
+  addEventListener('message', (e) => {
+    if (e.data === 'fog-bell-crowd') crowd = e.source as Window;
+    const code = (e.data as { crowdKey?: unknown } | null)?.crowdKey;
+    if (e.source === crowd && typeof code === 'string') dispatchEvent(new KeyboardEvent('keydown', { code }));
+  });
+  // Another program has the keyboard: the run waits instead of letting raids land on deaf keys.
+  let left = false;
+  addEventListener('blur', () => { left = true; });
+  for (const back of ['focus', 'pointerdown', 'keydown']) addEventListener(back, () => { left = false; }, true);
+  const waiting = (): boolean => left && booth.screen === 'play' && (crowd === null || crowd.closed);
   let last = performance.now();
   let message = { text: '', bad: false, until: 0 };
   let stamp: { p: Point; text: string; at: number } | null = null;
@@ -95,7 +110,7 @@ function startBooth(): void {
 
   /** Runs the clock up to a moment on the event timeline, so a key counts when it was pressed, not at the next frame. */
   function clockTo(ms: number): void {
-    const dt = Math.min(0.1, Math.max(0, (ms - last) / 1000));
+    const dt = waiting() ? 0 : Math.min(0.1, Math.max(0, (ms - last) / 1000));
     last = Math.max(last, ms);
     booth.crowdOpen = crowd !== null && !crowd.closed;
     react(booth.tick(dt));
@@ -131,7 +146,7 @@ function startBooth(): void {
     };
     const key = keys[e.code];
     if (key) { e.preventDefault(); press(key, e.timeStamp); return; }
-    if (e.code === 'KeyM') toggleMute();
+    if (e.code === 'KeyM') stage.dataset['muted'] = String(toggleMute());
     if (e.code === 'KeyF') void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
     if (e.code === 'KeyC') crowd = window.open(location.href.split('#')[0] + '#crowd', 'fog-bell-crowd', 'width=1280,height=720');
   });
@@ -140,6 +155,7 @@ function startBooth(): void {
   touch(haulButton, 'haul');
   touch(bells.north, 'north');
   touch(bells.south, 'south');
+  touch(el('skip'), 'enter');
   panel.addEventListener('pointerdown', (e) => {
     const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
     if (!act) return;
@@ -150,7 +166,7 @@ function startBooth(): void {
       // Counted, not "until it is there": just after a run the booth ignores keys and the cursor stays.
       for (let n = booth.cursor; n < i; n++) press('right', e.timeStamp);
       for (let n = booth.cursor; n > i; n--) press('left', e.timeStamp);
-    } else press(act as 'haul' | 'enter' | 'again', e.timeStamp);
+    } else press(act as 'haul' | 'enter' | 'again' | 'north' | 'south', e.timeStamp);
   });
 
   const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -165,7 +181,7 @@ function startBooth(): void {
 
   function panelHtml(): string {
     switch (booth.screen) {
-      case 'attract': return `<h1>Fog Bell</h1><p>Haul the cargo. Watch the chart. Ring the right bell before the raiders come out of the fog.</p>${water}<button type="button" class="cta" data-act="haul">Press SPACE to play</button> <span class="small">&nbsp; 75 seconds, no sign-up</span>`;
+      case 'attract': return `<h1>Fog Bell</h1><p>Haul the cargo. Watch the chart. Ring the right bell before the raiders come out of the fog.</p>${water}<button type="button" class="cta" data-act="haul">${touchOnly ? 'Tap to play' : 'Press SPACE to play'}</button> <span class="small">&nbsp; 75 seconds, no sign-up</span>`;
       case 'countdown': return `<div class="count">${booth.countdown}</div>`;
       case 'results': {
         const s = booth.summary!;
@@ -179,9 +195,9 @@ function startBooth(): void {
           <h2>${s.read} of ${s.raids} raids read</h2><ul class="raids">${raids}</ul>
           <div class="facts"><span><b>${s.spare.toFixed(1)} s</b> to spare on average</span><span><b>${Math.round((s.hauled / s.crates) * 100)}%</b> of crates</span><span><b>${s.falseAlarms}</b> false alarm${s.falseAlarms === 1 ? '' : 's'}</span></div>
           <p>${s.advice}</p>
-          ${booth.ranked ? `<div class="initials">${letters}<button type="button" class="save" data-act="enter">Save</button><span class="small">Type three letters, then Enter</span></div>` : '<button type="button" class="cta" data-act="enter">Press SPACE to go on</button>'}</div>`;
+          ${booth.ranked ? `<div class="initials">${letters}${touchOnly ? '<button type="button" class="step" data-act="north">▲</button><button type="button" class="step" data-act="south">▼</button>' : ''}<button type="button" class="save" data-act="enter">Save</button>${touchOnly ? '' : '<span class="small">Type three letters, then Enter</span>'}</div>` : `<button type="button" class="cta" data-act="enter">${touchOnly ? 'Go on' : 'Press SPACE to go on'}</button>`}</div>`;
       }
-      case 'board': return `<div class="results"><h2>Best keepers of this booth</h2>${water}${boards()}<button type="button" class="cta" data-act="haul">Next player: SPACE</button> <button type="button" class="cta" data-act="again">Again: R</button><p class="small">Back to the start in ${booth.resetIn} s</p></div>`;
+      case 'board': return `<div class="results"><h2>Best keepers of this booth</h2>${water}${boards()}<button type="button" class="cta" data-act="haul">Next player${touchOnly ? '' : ': SPACE'}</button> <button type="button" class="cta" data-act="again">Again${touchOnly ? '' : ': R'}</button><p class="small">Back to the start in ${booth.resetIn} s</p></div>`;
       default: return '';
     }
   }
@@ -190,9 +206,9 @@ function startBooth(): void {
     const [raid, feint] = booth.run.plan.threats;
     const side = raid!.side;
     switch (booth.lesson) {
-      case 'crate': return booth.frozen ? 'A crate is under the hook. Press SPACE.' : 'Crates drift in from the left.';
-      case 'rhythm': return booth.run.t < raid!.depart ? 'Keep hauling: SPACE on every crate.' : 'Good. The bell turned that boat back.';
-      case 'bow': return `Look at the chart. ${BOATS[raid!.boat]} points into the ${side} channel: a raid. Ring ${side.toUpperCase()} (${side === 'north' ? '↑' : '↓'}).`;
+      case 'crate': return booth.frozen ? `A crate is under the hook. ${touchOnly ? 'Tap HAUL' : 'Press SPACE'}.` : 'Crates drift in from the left.';
+      case 'rhythm': return booth.run.t < raid!.depart ? `Keep hauling: ${touchOnly ? 'tap' : 'SPACE'} on every crate.` : 'Good. The bell turned that boat back.';
+      case 'bow': return `Look at the chart. ${BOATS[raid!.boat]} points into the ${side} channel: a raid. Ring ${side.toUpperCase()}${touchOnly ? '' : ` (${side === 'north' ? '↑' : '↓'})`}.`;
       case 'feint': return `${BOATS[feint!.boat]} points into a channel too. Some boats only feint. Wait, then look again.`;
       case 'look': return 'Still gone? Then ring. Back in the light? Leave the bell alone.';
       case 'back': return 'It came back: no bell. Early bells score more, false ones cost you.';
@@ -222,10 +238,12 @@ function startBooth(): void {
     clock.classList.toggle('late', left < 0.15);
 
     const said = t < message.until && screen !== 'countdown' && screen !== 'results' && screen !== 'board' && screen !== 'attract';
-    const text = screen === 'practice' ? lessonText() : said ? message.text : '';
+    const text = waiting() ? `Waiting for you. ${touchOnly ? 'Tap' : 'Click'} the game to go on.`
+      : screen === 'practice' && !(said && message.bad) ? lessonText() : said ? message.text : '';
     if (note.textContent !== text) note.textContent = text;
     note.className = screen === 'practice' ? 'big' : message.bad ? 'bad' : '';
 
+    el('skip').hidden = screen !== 'practice';
     const lessonBow = screen === 'practice' && booth.frozen && booth.lesson === 'bow';
     for (const side of ['north', 'south'] as const) {
       bells[side].classList.toggle('go', lessonBow && run.plan.threats[0]!.side === side);
@@ -248,7 +266,8 @@ function startBooth(): void {
       } else {
         const lesson = screen === 'practice' && booth.frozen && booth.lesson !== 'crate' ? run.plan.threats[booth.lesson === 'bow' ? 0 : 1]!.boat : null;
         const age = stamp ? t - stamp.at : 9;
-        drawChart(c, run.plan, run.t, CHART.size, { highlight: lesson, stamp: stamp && age < 1.2 ? { ...stamp, age } : null });
+        const aim = lessonBow ? CHANNEL[run.plan.threats[0]!.side] : null;
+        drawChart(c, run.plan, run.t, CHART.size, { highlight: lesson, aim, stamp: stamp && age < 1.2 ? { ...stamp, age } : null });
       }
       c.strokeStyle = replay ? '#f26b21' : INK;
       c.lineWidth = replay ? 8 : 4;

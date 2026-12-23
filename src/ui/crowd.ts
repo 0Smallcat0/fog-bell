@@ -13,6 +13,12 @@ export function startCrowd(draw: (paint: (g: CanvasRenderingContext2D) => void) 
   document.title = 'Fog Bell: crowd chart';
   let plan: Plan | null = null;
   note.textContent = 'Waiting for the player…';
+  // This window takes the keyboard when it opens; the player's keys go back to the game.
+  addEventListener('keydown', (e) => {
+    if (e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.code === 'KeyC' || e.code === 'KeyF') return;
+    e.preventDefault();
+    (window.opener as Window | null)?.postMessage({ crowdKey: e.code }, '*');
+  });
   setInterval(() => { (window.opener as Window | null)?.postMessage('fog-bell-crowd', '*'); }, 1000);
   addEventListener('message', (e) => {
     if (e.source !== window.opener || !isFrame(e.data)) return;

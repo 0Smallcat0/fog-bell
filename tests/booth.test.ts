@@ -216,3 +216,28 @@ test('a hundred players in a row', () => {
   assert.equal(booth.board.length, 8);
   assert.ok(saves.length >= 8 && saves.length <= 34, 'only runs that make the board are saved');
 });
+
+test('keeping the SPACE rhythm after the run neither saves AAA nor starts the next practice', () => {
+  for (const player of [goodPlayer, () => () => {}]) {
+    const { booth, saves } = open();
+    booth.press('haul'); booth.press('enter');
+    until(booth, 'results', player(booth));
+    const ranked = booth.ranked;
+    for (let i = 0; i < 3; i++) { wait(booth, 0.8); booth.press('haul'); }
+    assert.equal(booth.screen, 'results');
+    if (ranked) { for (let i = 0; i < 9; i++) { wait(booth, 0.8); booth.press('haul'); } }
+    assert.equal(booth.screen, 'results');
+    assert.equal(saves.length, 0);
+  }
+});
+
+test('ringing at the feint in the practice answers like a false alarm, and the practice goes on', () => {
+  const { booth } = open();
+  booth.press('haul');
+  while (booth.lesson !== 'look') { booth.tick(DT); goodPlayer(booth)(); }
+  const events = booth.press(booth.run.plan.threats[1]!.side);
+  assert.deepEqual(events, [{ type: 'falseAlarm', why: 'feint' }]);
+  until(booth, 'countdown', goodPlayer(booth));
+  until(booth, 'play');
+  assert.equal(booth.run.falseAlarms, 0, 'nothing of the practice counts');
+});

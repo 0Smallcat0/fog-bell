@@ -15,6 +15,8 @@ export interface ChartOptions {
   /** Draws the path a caught raider took up to this moment. */
   readonly trail?: { readonly threat: Threat; readonly t: number };
   readonly highlight?: number | null;
+  /** Draws a dashed line from the highlighted boat to where its bow points. */
+  readonly aim?: Point | null;
   readonly stamp?: { readonly p: Point; readonly text: string; readonly age: number } | null;
 }
 
@@ -163,6 +165,11 @@ export function drawChart(g: Ctx, plan: Plan, t: number, size: number, options: 
       g.beginPath();
       g.arc(at.x * size, at.y * size, 38 * px, 0, Math.PI * 2);
       g.stroke();
+      if (options.aim) {
+        g.setLineDash([10 * px, 8 * px]);
+        polyline(g, size, [at, options.aim]);
+        g.setLineDash([]);
+      }
     }
   });
 

@@ -6,7 +6,7 @@
 html, body { height: 100%; overflow: hidden; background: var(--night); color: var(--paper); font-family: var(--slab), serif; touch-action: none; user-select: none; }
 #stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: 0 0; overflow: hidden; }
 #scene { position: absolute; inset: 0; width: 1600px; height: 900px; }
-button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit; border: 0; cursor: pointer; }
 button:focus-visible { outline: 4px solid var(--signal); outline-offset: 3px; }
 kbd { font: inherit; display: inline-block; min-width: 1.7em; padding: 0 .35em; text-align: center; border: 2px solid currentColor; border-radius: 6px; margin-right: .35em; }
 
@@ -21,10 +21,19 @@ kbd { font: inherit; display: inline-block; min-width: 1.7em; padding: 0 .35em; 
 #north { top: 104px; }
 #south { top: 712px; }
 .bell.go { background: var(--signal); border-color: var(--signal); color: #10151a; }
+@keyframes pulse { to { box-shadow: 0 0 0 14px rgba(242, 107, 33, .45); } }
+.bell.go, #haul.go { animation: pulse .55s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .bell.go, #haul.go { animation: none; } }
 .bell.rung { background: var(--paper); border-color: var(--paper); color: var(--ink); }
 #haul { position: absolute; left: 260px; top: 792px; width: 340px; height: 68px; background: none; border: 2px solid var(--faded); font-size: 28px; }
 #haul.go { background: var(--signal); border-color: var(--signal); color: #10151a; }
 #haul.shut { color: var(--faded); border-style: dashed; }
+
+#skip { position: absolute; left: 60px; top: 44px; background: none; border: 2px solid var(--faded); font-size: 28px; padding: 8px 20px; }
+#skip kbd { margin: 0 0 0 .5em; }
+#stage[data-muted="true"]::after { content: 'Sound off (M)'; position: absolute; right: 60px; bottom: 28px; font-size: 24px; color: var(--faded); }
+/* A finger has no arrow keys: the hints on the buttons go, the words stay. */
+.touch kbd { display: none; }
 
 #note { position: absolute; left: 60px; top: 150px; width: 860px; min-height: 60px; font-size: 38px; line-height: 1.25; text-wrap: balance; }
 #note.bad { color: #ff9a63; }
@@ -54,6 +63,7 @@ kbd { font: inherit; display: inline-block; min-width: 1.7em; padding: 0 .35em; 
 .initials { display: flex; gap: 14px; margin-top: 24px; align-items: center; }
 .initials button { width: 92px; height: 104px; background: var(--deep); border: 3px solid var(--faded); font-size: 64px; line-height: 1; }
 .initials button.on { border-color: var(--signal); }
+.initials button.step { width: 72px; font-size: 40px; }
 .initials .save { width: auto; padding: 0 28px; font-size: 32px; background: var(--signal); border-color: var(--signal); color: #10151a; }
 
 .results .cta + .cta { margin-left: 12px; background: none; color: var(--paper); border: 2px solid var(--faded); }
@@ -66,5 +76,5 @@ kbd { font: inherit; display: inline-block; min-width: 1.7em; padding: 0 .35em; 
 .boards li.me { background: var(--signal); color: #10151a; margin: 0 -10px; padding: 0 10px; }
 .boards li.none { color: var(--faded); }
 
-.crowd #hud, .crowd .bell, .crowd #haul, .crowd #panel { display: none; }
+.crowd #hud, .crowd .bell, .crowd #haul, .crowd #skip, .crowd #panel { display: none; }
 .crowd #note { left: 60px; top: 70px; width: 560px; font-size: 44px; }
