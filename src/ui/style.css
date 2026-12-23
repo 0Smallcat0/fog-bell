@@ -34,6 +34,12 @@ kbd { font: inherit; display: inline-block; min-width: 1.7em; padding: 0 .35em; 
 #stage[data-muted="true"]::after { content: 'Sound off (M)'; position: absolute; right: 60px; bottom: 28px; font-size: 24px; color: var(--faded); }
 /* A finger has no arrow keys: the hints on the buttons go, the words stay. */
 .touch kbd { display: none; }
+/* Upright on a phone a stage pixel is under half a CSS pixel, and only the buttons count. */
+.touch #haul { left: 40px; top: 752px; width: 900px; height: 140px; font-size: 44px; }
+.touch .bell { height: 104px; font-size: 36px; }
+.touch #north { top: 74px; }
+.touch #south { height: 180px; }
+.touch #skip { padding: 24px 40px; font-size: 36px; }
 
 #note { position: absolute; left: 60px; top: 150px; width: 860px; min-height: 60px; font-size: 38px; line-height: 1.25; text-wrap: balance; }
 #note.bad { color: #ff9a63; }

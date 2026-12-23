@@ -11,7 +11,8 @@ export function wake(): void {
     out.gain.value = muted ? 0 : 0.5;
     out.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  // Not only 'suspended': Safari says 'interrupted' after the page was hidden.
+  if (ctx.state !== 'running') void ctx.resume();
 }
 export function toggleMute(): boolean {
   muted = !muted;

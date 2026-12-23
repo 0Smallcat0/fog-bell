@@ -67,14 +67,25 @@ function startBooth(): void {
   // A crowd window outlives a reload of this page and reports back.
   addEventListener('message', (e) => {
     if (e.data === 'fog-bell-crowd') crowd = e.source as Window;
-    const code = (e.data as { crowdKey?: unknown } | null)?.crowdKey;
-    if (e.source === crowd && typeof code === 'string') dispatchEvent(new KeyboardEvent('keydown', { code }));
+    if (e.source !== crowd || typeof e.data !== 'object' || e.data === null) return;
+    const { crowdKey: code, key, focus } = e.data as { crowdKey?: unknown; key?: unknown; focus?: unknown };
+    if (typeof code === 'string') dispatchEvent(new KeyboardEvent('keydown', { code, key: typeof key === 'string' ? key : '' }));
+    if (typeof focus === 'boolean') {
+      if (crowdFocus && !focus && !document.hasFocus()) leave();
+      crowdFocus = focus;
+    }
   });
   // Another program has the keyboard: the run waits instead of letting raids land on deaf keys.
   let left = false;
-  addEventListener('blur', () => { left = true; });
+  let leftAt = 0;
+  /** The crowd window passes its keys on, so with the keyboard there the run goes on. */
+  let crowdFocus = false;
+  const leave = (): void => { left = true; leftAt = performance.now(); };
+  addEventListener('blur', leave);
   for (const back of ['focus', 'pointerdown', 'keydown']) addEventListener(back, () => { left = false; }, true);
-  const waiting = (): boolean => left && booth.screen === 'play' && (crowd === null || crowd.closed);
+  // Not for ever: a run nobody comes back to plays out, so the booth resets for the next in the queue.
+  const waiting = (): boolean => left && booth.screen === 'play' && performance.now() - leftAt < 20_000
+    && !(crowdFocus && crowd !== null && !crowd.closed);
   let last = performance.now();
   let message = { text: '', bad: false, until: 0 };
   let stamp: { p: Point; text: string; at: number } | null = null;
@@ -148,7 +159,10 @@ function startBooth(): void {
     if (key) { e.preventDefault(); press(key, e.timeStamp); return; }
     if (e.code === 'KeyM') stage.dataset['muted'] = String(toggleMute());
     if (e.code === 'KeyF') void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
-    if (e.code === 'KeyC') crowd = window.open(location.href.split('#')[0] + '#crowd', 'fog-bell-crowd', 'width=1280,height=720');
+    if (e.code === 'KeyC') {
+      crowd = window.open(location.href.split('#')[0] + '#crowd', 'fog-bell-crowd', 'width=1280,height=720');
+      crowdFocus = crowd !== null;
+    }
   });
   // Pointer down, not click: a finger should count when it lands.
   const touch = (target: HTMLElement, key: Key): void => target.addEventListener('pointerdown', (e) => { e.preventDefault(); press(key, e.timeStamp); });
@@ -195,7 +209,7 @@ function startBooth(): void {
           <h2>${s.read} of ${s.raids} raids read</h2><ul class="raids">${raids}</ul>
           <div class="facts"><span><b>${s.spare.toFixed(1)} s</b> to spare on average</span><span><b>${Math.round((s.hauled / s.crates) * 100)}%</b> of crates</span><span><b>${s.falseAlarms}</b> false alarm${s.falseAlarms === 1 ? '' : 's'}</span></div>
           <p>${s.advice}</p>
-          ${booth.ranked ? `<div class="initials">${letters}${touchOnly ? '<button type="button" class="step" data-act="north">▲</button><button type="button" class="step" data-act="south">▼</button>' : ''}<button type="button" class="save" data-act="enter">Save</button>${touchOnly ? '' : '<span class="small">Type three letters, then Enter</span>'}</div>` : `<button type="button" class="cta" data-act="enter">${touchOnly ? 'Go on' : 'Press SPACE to go on'}</button>`}</div>`;
+          ${booth.ranked ? `<div class="initials">${letters}${touchOnly ? '<button type="button" class="step" data-act="north">▲</button><button type="button" class="step" data-act="south">▼</button>' : ''}<button type="button" class="save" data-act="enter">Save</button>${touchOnly ? '' : '<span class="small">Type three letters, then Enter</span>'}</div>` : `<button type="button" class="cta" data-act="enter">${touchOnly ? 'Go on' : 'Press Enter to go on'}</button>`}</div>`;
       }
       case 'board': return `<div class="results"><h2>Best keepers of this booth</h2>${water}${boards()}<button type="button" class="cta" data-act="haul">Next player${touchOnly ? '' : ': SPACE'}</button> <button type="button" class="cta" data-act="again">Again${touchOnly ? '' : ': R'}</button><p class="small">Back to the start in ${booth.resetIn} s</p></div>`;
       default: return '';
@@ -207,11 +221,11 @@ function startBooth(): void {
     const side = raid!.side;
     switch (booth.lesson) {
       case 'crate': return booth.frozen ? `A crate is under the hook. ${touchOnly ? 'Tap HAUL' : 'Press SPACE'}.` : 'Crates drift in from the left.';
-      case 'rhythm': return booth.run.t < raid!.depart ? `Keep hauling: ${touchOnly ? 'tap' : 'SPACE'} on every crate.` : 'Good. The bell turned that boat back.';
+      case 'rhythm': return booth.run.outcomes.has(raid!) ? 'Good. The bell turned that boat back.' : `Keep hauling: ${touchOnly ? 'tap' : 'SPACE'} on every crate.`;
       case 'bow': return `Look at the chart. ${BOATS[raid!.boat]} points into the ${side} channel: a raid. Ring ${side.toUpperCase()}${touchOnly ? '' : ` (${side === 'north' ? '↑' : '↓'})`}.`;
       case 'feint': return `${BOATS[feint!.boat]} points into a channel too. Some boats only feint. Wait, then look again.`;
-      case 'look': return 'Still gone? Then ring. Back in the light? Leave the bell alone.';
-      case 'back': return 'It came back: no bell. Early bells score more, false ones cost you.';
+      case 'look': return 'Wait. If it comes back into the light, leave the bell alone.';
+      case 'back': return 'It came back: no bell. One that stays gone is a raid: ring. Early bells score more, false ones cost you.';
     }
   }
 

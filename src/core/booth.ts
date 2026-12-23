@@ -14,7 +14,7 @@ export type Lesson = 'crate' | 'rhythm' | 'bow' | 'feint' | 'look' | 'back';
 
 export const IDLE_SECONDS = 20;
 const COUNTDOWN = 3;
-const HOLD = { feint: 2.4, back: 2 } as const;
+const HOLD = { feint: 2.4, back: 3.5 } as const;
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 /** Practice needs one raid and then one feint; the first seed that has them will do. */

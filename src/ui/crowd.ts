@@ -17,9 +17,16 @@ export function startCrowd(draw: (paint: (g: CanvasRenderingContext2D) => void) 
   addEventListener('keydown', (e) => {
     if (e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.code === 'KeyC' || e.code === 'KeyF') return;
     e.preventDefault();
-    (window.opener as Window | null)?.postMessage({ crowdKey: e.code }, '*');
+    (window.opener as Window | null)?.postMessage({ crowdKey: e.code, key: e.key }, '*');
   });
-  setInterval(() => { (window.opener as Window | null)?.postMessage('fog-bell-crowd', '*'); }, 1000);
+  const report = (): void => {
+    const opener = window.opener as Window | null;
+    opener?.postMessage('fog-bell-crowd', '*');
+    opener?.postMessage({ focus: document.hasFocus() }, '*');
+  };
+  for (const change of ['focus', 'blur']) addEventListener(change, report);
+  setInterval(report, 1000);
+  report();
   addEventListener('message', (e) => {
     if (e.source !== window.opener || !isFrame(e.data)) return;
     const frame = e.data;
